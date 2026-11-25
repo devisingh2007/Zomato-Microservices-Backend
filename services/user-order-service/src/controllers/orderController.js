@@ -198,8 +198,109 @@ const getOrderById =
     }
   };
 
+
+// CANCEL ORDER
+const cancelOrder =
+  async (
+    req,
+    res
+  ) => {
+    try {
+      const existing =
+        await pool.query(
+          `
+          SELECT *
+          FROM orders
+
+          WHERE
+            id = $1
+            AND user_id = $2
+          `,
+          [
+            req.params.id,
+            req.user.id
+          ]
+        );
+
+      if (
+        existing.rows.length === 0
+      ) {
+        return res.status(404).json({
+          message:
+            "Order not found"
+        });
+      }
+
+      const order =
+        existing.rows[0];
+
+      if (
+        order.status !==
+        "PLACED"
+      ) {
+        return res.status(400).json({
+          message:
+            "Only PLACED orders can be cancelled"
+        });
+      }
+
+      const result =
+        await pool.query(
+          `
+          UPDATE orders
+
+          SET status =
+            'CANCELLED'
+
+          WHERE
+            id = $1
+            AND user_id = $2
+
+          RETURNING *
+          `,
+          [
+            req.params.id,
+            req.user.id
+          ]
+        );
+
+      const updatedOrder =
+        result.rows[0];
+
+      publishOrderEvent({
+        type:
+          "order.cancelled",
+
+        orderId:
+          updatedOrder.id,
+
+        userId:
+          updatedOrder.user_id,
+
+        restaurantId:
+          updatedOrder.restaurant_id
+      });
+
+      res.json({
+        message:
+          "Order cancelled",
+
+        order:
+          updatedOrder
+      });
+
+    } catch (error) {
+      console.error(error);
+
+      res.status(500).json({
+        message: "Server error"
+      });
+    }
+  };
+
 module.exports = {
   createOrder,
   getOrders,
-  getOrderById
+  getOrderById,
+  cancelOrder
 };

@@ -6,7 +6,8 @@ const auth =
 const {
   createOrder,
   getOrders,
-  getOrderById
+  getOrderById,
+  cancelOrder
 } = require("../controllers/orderController");
 
 const router =
@@ -27,6 +28,11 @@ router.get(
 router.get(
   "/:id",
   getOrderById
+);
+
+router.patch(
+  "/:id/cancel",
+  cancelOrder
 );
 
 module.exports = router;
