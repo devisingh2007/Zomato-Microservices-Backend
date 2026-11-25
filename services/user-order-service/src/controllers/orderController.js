@@ -2,6 +2,9 @@ const {
   pool
 } = require("../config/db");
 
+const publishOrderEvent =
+  require("../rabbitmq/publisher");
+
 
 // CREATE ORDER
 const createOrder = async (
@@ -58,6 +61,28 @@ const createOrder = async (
 
     const order =
       result.rows[0];
+
+    publishOrderEvent({
+      type: "order.created",
+
+      orderId:
+        order.id,
+
+      userId:
+        order.user_id,
+
+      restaurantId:
+        order.restaurant_id,
+
+      items:
+        order.items,
+
+      totalAmount:
+        order.total_amount,
+
+      deliveryAddress:
+        order.delivery_address
+    });
 
     res.status(201).json({
       message:

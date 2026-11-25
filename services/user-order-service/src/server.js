@@ -10,6 +10,10 @@ const {
   connectDB
 } = require("./config/db");
 
+const {
+  connectRabbitMQ
+} = require("./rabbitmq/connection");
+
 const authRoutes =
   require("./routes/authRoutes");
 
@@ -59,6 +63,8 @@ const startServer =
   async () => {
     try {
       await connectDB();
+
+      await connectRabbitMQ();
 
       app.listen(
         PORT,
