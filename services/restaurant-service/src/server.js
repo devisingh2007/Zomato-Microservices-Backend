@@ -9,6 +9,14 @@ const cors =
 const connectDB =
   require("./config/db");
 
+const {
+  connectRabbitMQ
+} =
+  require("./rabbitmq/connection");
+
+const startConsumer =
+  require("./rabbitmq/consumer");
+
 
 const restaurantRoutes =
   require("./routes/restaurantRoutes");
@@ -67,6 +75,10 @@ const startServer =
     try {
 
       await connectDB();
+
+      await connectRabbitMQ();
+
+      startConsumer();
 
 
       app.listen(
