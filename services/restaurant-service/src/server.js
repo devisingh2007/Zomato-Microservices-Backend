@@ -13,6 +13,9 @@ const connectDB =
 const restaurantRoutes =
   require("./routes/restaurantRoutes");
 
+const foodRoutes =
+  require("./routes/foodRoutes");
+
 
 const app =
   express();
@@ -44,6 +47,12 @@ app.get(
 app.use(
   "/api/restaurants",
   restaurantRoutes
+);
+
+
+app.use(
+  "/api/restaurants",
+  foodRoutes
 );
 
 
