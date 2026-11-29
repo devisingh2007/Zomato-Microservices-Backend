@@ -7,6 +7,9 @@ const pool = require("./config/db");
 const { createDeliveryTable } = require("./models/Delivery");
 const deliveryRoutes = require("./routes/deliveryRoutes");
 
+const { connectRabbitMQ } = require("./config/rabbitmq");
+const startConsumer = require("./services/orderConsumer");
+
 const app = express();
 
 app.use(cors());
@@ -32,7 +35,13 @@ const startServer = async () => {
         // Step 2: Create database table
         await createDeliveryTable();
 
-        // Step 3: Start Express server
+        // Step 3: Connect RabbitMQ
+        await connectRabbitMQ();
+
+        // Step 4: Start RabbitMQ consumer
+        await startConsumer();
+
+        // Step 5: Start Express server
         app.listen(PORT, () => {
             console.log(`Delivery Service running on port ${PORT}`);
         });
