@@ -112,8 +112,65 @@ const getDeliveryByOrderId = async (req, res) => {
 };
 
 
+// 4. Update delivery status
+const updateDeliveryStatus = async (req, res) => {
+    try {
+        const { orderId } = req.params;
+        const { deliveryStatus } = req.body;
+
+        const allowedStatuses = [
+            "PENDING",
+            "ASSIGNED",
+            "PICKED_UP",
+            "IN_TRANSIT",
+            "DELIVERED",
+            "CANCELLED"
+        ];
+
+        if (!allowedStatuses.includes(deliveryStatus)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid delivery status",
+                allowedStatuses
+            });
+        }
+
+        const result = await pool.query(
+            `UPDATE deliveries
+             SET delivery_status = $1,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE order_id = $2
+             RETURNING *`,
+            [deliveryStatus, orderId]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Delivery not found"
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "Delivery status updated successfully",
+            delivery: result.rows[0]
+        });
+
+    } catch (error) {
+        console.error("Update delivery error:", error);
+
+        res.status(500).json({
+            success: false,
+            message: "Failed to update delivery status"
+        });
+    }
+};
+
+
 module.exports = {
     assignDelivery,
     getAllDeliveries,
-    getDeliveryByOrderId
+    getDeliveryByOrderId,
+    updateDeliveryStatus
 };
