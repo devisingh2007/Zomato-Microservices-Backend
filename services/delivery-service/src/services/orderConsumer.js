@@ -15,6 +15,8 @@ const startConsumer = async () => {
         );
     }
 
+    await channel.prefetch(1);
+
     channel.consume(QUEUE, async (message) => {
         if (!message) return;
 
@@ -29,6 +31,16 @@ const startConsumer = async () => {
             );
 
             if (event.type === "order.created") {
+                if (
+                    !event.orderId ||
+                    !event.restaurantId ||
+                    !event.deliveryAddress
+                ) {
+                    throw new Error(
+                        "Required order details are missing"
+                    );
+                }
+
                 const query = `
                     INSERT INTO deliveries
                     (
@@ -38,18 +50,42 @@ const startConsumer = async () => {
                         delivery_address
                     )
                     VALUES ($1, $2, $3, $4)
+                    ON CONFLICT (order_id) DO NOTHING
                     RETURNING *
                 `;
 
-                await pool.query(query, [
+                const result = await pool.query(query, [
                     event.orderId,
                     event.restaurantId,
                     "PENDING",
                     event.deliveryAddress
                 ]);
 
+                if (result.rows.length > 0) {
+                    console.log(
+                        "Delivery record created for order:",
+                        event.orderId
+                    );
+                } else {
+                    console.log(
+                        "Delivery already exists for order:",
+                        event.orderId
+                    );
+                }
+            }
+
+            else if (event.type === "order.cancelled") {
+                await pool.query(
+                    `UPDATE deliveries
+                     SET delivery_status = 'CANCELLED',
+                         updated_at = CURRENT_TIMESTAMP
+                     WHERE order_id = $1
+                     AND delivery_status <> 'DELIVERED'`,
+                    [event.orderId]
+                );
+
                 console.log(
-                    "Delivery record created for order:",
+                    "Delivery cancelled for order:",
                     event.orderId
                 );
             }
@@ -61,6 +97,8 @@ const startConsumer = async () => {
                 "Delivery event processing failed:",
                 error.message
             );
+
+            channel.nack(message, false, false);
         }
     });
 
