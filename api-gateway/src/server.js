@@ -27,6 +27,24 @@ app.use(
   })
 );
 
+// Order Service
+app.use(
+  "/api/orders",
+  createProxyMiddleware({
+    target: process.env.USER_ORDER_SERVICE_URL,
+    changeOrigin: true
+  })
+);
+
+// Restaurant Service
+app.use(
+  "/api/restaurants",
+  createProxyMiddleware({
+    target: process.env.RESTAURANT_SERVICE_URL,
+    changeOrigin: true
+  })
+);
+
 const PORT = process.env.PORT || 4000;
 
 app.listen(PORT, () => {
