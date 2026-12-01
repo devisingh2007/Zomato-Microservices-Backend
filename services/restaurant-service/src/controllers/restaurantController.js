@@ -17,6 +17,17 @@ const createRestaurant =
       } = req.body;
 
 
+      if (
+        !name ||
+        !address
+      ) {
+        return res.status(400).json({
+          message:
+            "Name and address are required"
+        });
+      }
+
+
       const restaurant =
         await Restaurant.create({
           name,
@@ -53,7 +64,10 @@ const getRestaurants =
     try {
 
       const restaurants =
-        await Restaurant.find();
+        await Restaurant.find()
+          .sort({
+            createdAt: -1
+          });
 
 
       res.json({
@@ -102,11 +116,9 @@ const getRestaurantById =
 
     } catch (error) {
 
-      console.error(error);
-
-      res.status(500).json({
+      return res.status(400).json({
         message:
-          "Server error"
+          "Invalid restaurant ID"
       });
     }
   };
