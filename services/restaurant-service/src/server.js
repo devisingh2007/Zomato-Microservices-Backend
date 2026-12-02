@@ -1,107 +1,55 @@
 require("dotenv").config();
 
-const express =
-  require("express");
+const express = require("express");
 
-const cors =
-  require("cors");
+const cors = require("cors");
 
-const connectDB =
-  require("./config/db");
+const connectDB = require("./config/db");
 
-const {
-  connectRabbitMQ
-} =
-  require("./rabbitmq/connection");
+const { connectRabbitMQ } = require("./rabbitmq/connection");
 
-const startConsumer =
-  require("./rabbitmq/consumer");
+const startConsumer = require("./rabbitmq/consumer");
 
+const restaurantRoutes = require("./routes/restaurantRoutes");
 
-const restaurantRoutes =
-  require("./routes/restaurantRoutes");
+const foodRoutes = require("./routes/foodRoutes");
 
-const foodRoutes =
-  require("./routes/foodRoutes");
-
-
-const app =
-  express();
-
+const app = express();
 
 app.use(cors());
 
-app.use(
-  express.json()
-);
+app.use(express.json());
 
+app.get("/health", (req, res) => {
+  res.json({
+    service: "restaurant-service",
 
-app.get(
-  "/health",
-  (req, res) => {
+    status: "OK",
+  });
+});
 
-    res.json({
-      service:
-        "restaurant-service",
+app.use("/api/restaurants", restaurantRoutes);
 
-      status:
-        "OK"
+app.use("/api/restaurants", foodRoutes);
+
+const PORT = process.env.PORT || 5002;
+
+const startServer = async () => {
+  try {
+    await connectDB();
+
+    await connectRabbitMQ();
+
+    startConsumer();
+
+    app.listen(PORT, () => {
+      console.log(`Restaurant Service running on port ${PORT}`);
     });
+  } catch (error) {
+    console.error("Failed to start Restaurant Service:", error.message);
 
+    process.exit(1);
   }
-);
-
-
-app.use(
-  "/api/restaurants",
-  restaurantRoutes
-);
-
-
-app.use(
-  "/api/restaurants",
-  foodRoutes
-);
-
-
-const PORT =
-  process.env.PORT ||
-  5002;
-
-
-const startServer =
-  async () => {
-
-    try {
-
-      await connectDB();
-
-      await connectRabbitMQ();
-
-      startConsumer();
-
-
-      app.listen(
-        PORT,
-        () => {
-
-          console.log(
-            `Restaurant Service running on port ${PORT}`
-          );
-
-        }
-      );
-
-    } catch (error) {
-
-      console.error(
-        "Failed to start Restaurant Service:",
-        error.message
-      );
-
-      process.exit(1);
-    }
-  };
-
+};
 
 startServer();

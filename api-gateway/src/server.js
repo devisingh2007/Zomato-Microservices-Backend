@@ -2,15 +2,13 @@ const path = require("path");
 
 require("dotenv").config({
   path: path.resolve(__dirname, "../.env"),
-  override: true
+  override: true,
 });
 
 const express = require("express");
 const cors = require("cors");
 
-const {
-  createProxyMiddleware
-} = require("http-proxy-middleware");
+const { createProxyMiddleware } = require("http-proxy-middleware");
 
 const app = express();
 
@@ -19,7 +17,7 @@ app.use(cors());
 app.get("/health", (req, res) => {
   res.json({
     service: "api-gateway",
-    status: "OK"
+    status: "OK",
   });
 });
 
@@ -29,8 +27,8 @@ app.use(
   createProxyMiddleware({
     target: process.env.USER_ORDER_SERVICE_URL,
     changeOrigin: true,
-    pathRewrite: (path, req) => req.originalUrl
-  })
+    pathRewrite: (path, req) => req.originalUrl,
+  }),
 );
 
 // Order Service
@@ -39,8 +37,8 @@ app.use(
   createProxyMiddleware({
     target: process.env.USER_ORDER_SERVICE_URL,
     changeOrigin: true,
-    pathRewrite: (path, req) => req.originalUrl
-  })
+    pathRewrite: (path, req) => req.originalUrl,
+  }),
 );
 
 // Restaurant Service
@@ -49,8 +47,8 @@ app.use(
   createProxyMiddleware({
     target: process.env.RESTAURANT_SERVICE_URL,
     changeOrigin: true,
-    pathRewrite: (path, req) => req.originalUrl
-  })
+    pathRewrite: (path, req) => req.originalUrl,
+  }),
 );
 
 const PORT = process.env.PORT || 4000;

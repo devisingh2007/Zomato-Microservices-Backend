@@ -7,7 +7,7 @@ const {
 } = require("../config/db");
 
 
-// REGISTER
+
 const register = async (
   req,
   res
@@ -95,7 +95,7 @@ const register = async (
 };
 
 
-// LOGIN
+
 const login = async (
   req,
   res
