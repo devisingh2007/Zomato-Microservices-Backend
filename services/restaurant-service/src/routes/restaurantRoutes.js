@@ -1,32 +1,17 @@
-const express =
-  require("express");
+const express = require("express");
 
 const {
   createRestaurant,
   getRestaurants,
-  getRestaurantById
-} =
-  require("../controllers/restaurantController");
+  getRestaurantById,
+} = require("../controllers/restaurantController");
 
-const router =
-  express.Router();
+const router = express.Router();
 
+router.post("/", createRestaurant);
 
-router.post(
-  "/",
-  createRestaurant
-);
+router.get("/", getRestaurants);
 
-router.get(
-  "/",
-  getRestaurants
-);
+router.get("/:id", getRestaurantById);
 
-router.get(
-  "/:id",
-  getRestaurantById
-);
-
-
-module.exports =
-  router;
+module.exports = router;

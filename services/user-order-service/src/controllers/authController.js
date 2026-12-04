@@ -2,62 +2,37 @@ const bcrypt = require("bcryptjs");
 
 const jwt = require("jsonwebtoken");
 
-const {
-  pool
-} = require("../config/db");
+const { pool } = require("../config/db");
 
-
-
-const register = async (
-  req,
-  res
-) => {
+const register = async (req, res) => {
   try {
-    const {
-      name,
-      email,
-      password
-    } = req.body;
+    const { name, email, password } = req.body;
 
-    if (
-      !name ||
-      !email ||
-      !password
-    ) {
+    if (!name || !email || !password) {
       return res.status(400).json({
-        message:
-          "Name, email and password are required"
+        message: "Name, email and password are required",
       });
     }
 
-    const existingUser =
-      await pool.query(
-        `
+    const existingUser = await pool.query(
+      `
         SELECT id
         FROM users
         WHERE email = $1
         `,
-        [email]
-      );
+      [email],
+    );
 
-    if (
-      existingUser.rows.length > 0
-    ) {
+    if (existingUser.rows.length > 0) {
       return res.status(409).json({
-        message:
-          "Email already registered"
+        message: "Email already registered",
       });
     }
 
-    const hashedPassword =
-      await bcrypt.hash(
-        password,
-        10
-      );
+    const hashedPassword = await bcrypt.hash(password, 10);
 
-    const result =
-      await pool.query(
-        `
+    const result = await pool.query(
+      `
         INSERT INTO users
         (name, email, password)
 
@@ -70,108 +45,80 @@ const register = async (
         email,
         created_at
         `,
-        [
-          name,
-          email,
-          hashedPassword
-        ]
-      );
+      [name, email, hashedPassword],
+    );
 
     res.status(201).json({
-      message:
-        "User registered successfully",
+      message: "User registered successfully",
 
-      user:
-        result.rows[0]
+      user: result.rows[0],
     });
-
   } catch (error) {
     console.error(error);
 
     res.status(500).json({
-      message: "Server error"
+      message: "Server error",
     });
   }
 };
 
-
-
-const login = async (
-  req,
-  res
-) => {
+const login = async (req, res) => {
   try {
-    const {
-      email,
-      password
-    } = req.body;
+    const { email, password } = req.body;
 
-    const result =
-      await pool.query(
-        `
+    const result = await pool.query(
+      `
         SELECT *
         FROM users
         WHERE email = $1
         `,
-        [email]
-      );
+      [email],
+    );
 
-    if (
-      result.rows.length === 0
-    ) {
+    if (result.rows.length === 0) {
       return res.status(401).json({
-        message:
-          "Invalid email or password"
+        message: "Invalid email or password",
       });
     }
 
-    const user =
-      result.rows[0];
+    const user = result.rows[0];
 
-    const passwordMatch =
-      await bcrypt.compare(
-        password,
-        user.password
-      );
+    const passwordMatch = await bcrypt.compare(password, user.password);
 
     if (!passwordMatch) {
       return res.status(401).json({
-        message:
-          "Invalid email or password"
+        message: "Invalid email or password",
       });
     }
 
-    const token =
-      jwt.sign(
-        {
-          id: user.id,
-          email: user.email
-        },
+    const token = jwt.sign(
+      {
+        id: user.id,
+        email: user.email,
+      },
 
-        process.env.JWT_SECRET,
+      process.env.JWT_SECRET,
 
-        {
-          expiresIn: "1d"
-        }
-      );
+      {
+        expiresIn: "1d",
+      },
+    );
 
     res.json({
-      message:
-        "Login successful",
+      message: "Login successful",
 
-      token
+      token,
     });
-
   } catch (error) {
     console.error(error);
 
     res.status(500).json({
-      message: "Server error"
+      message: "Server error",
     });
   }
 };
 
 module.exports = {
   register,
-  login
+  login,
 };

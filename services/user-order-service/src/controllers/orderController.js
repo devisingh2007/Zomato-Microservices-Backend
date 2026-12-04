@@ -1,23 +1,11 @@
-const {
-  pool
-} = require("../config/db");
+const { pool } = require("../config/db");
 
-const publishOrderEvent =
-  require("../rabbitmq/publisher");
-
+const publishOrderEvent = require("../rabbitmq/publisher");
 
 // CREATE ORDER
-const createOrder = async (
-  req,
-  res
-) => {
+const createOrder = async (req, res) => {
   try {
-    const {
-      restaurantId,
-      items,
-      totalAmount,
-      deliveryAddress
-    } = req.body;
+    const { restaurantId, items, totalAmount, deliveryAddress } = req.body;
 
     if (
       !restaurantId ||
@@ -29,13 +17,12 @@ const createOrder = async (
     ) {
       return res.status(400).json({
         message:
-          "restaurantId, items, totalAmount and deliveryAddress are required"
+          "restaurantId, items, totalAmount and deliveryAddress are required",
       });
     }
 
-    const result =
-      await pool.query(
-        `
+    const result = await pool.query(
+      `
         INSERT INTO orders
         (
           user_id,
@@ -50,66 +37,52 @@ const createOrder = async (
 
         RETURNING *
         `,
-        [
-          req.user.id,
-          restaurantId,
-          JSON.stringify(items),
-          totalAmount,
-          deliveryAddress
-        ]
-      );
+      [
+        req.user.id,
+        restaurantId,
+        JSON.stringify(items),
+        totalAmount,
+        deliveryAddress,
+      ],
+    );
 
-    const order =
-      result.rows[0];
+    const order = result.rows[0];
 
     publishOrderEvent({
       type: "order.created",
 
-      orderId:
-        order.id,
+      orderId: order.id,
 
-      userId:
-        order.user_id,
+      userId: order.user_id,
 
-      restaurantId:
-        order.restaurant_id,
+      restaurantId: order.restaurant_id,
 
-      items:
-        order.items,
+      items: order.items,
 
-      totalAmount:
-        order.total_amount,
+      totalAmount: order.total_amount,
 
-      deliveryAddress:
-        order.delivery_address
+      deliveryAddress: order.delivery_address,
     });
 
     res.status(201).json({
-      message:
-        "Order created successfully",
+      message: "Order created successfully",
 
-      order
+      order,
     });
-
   } catch (error) {
     console.error(error);
 
     res.status(500).json({
-      message: "Server error"
+      message: "Server error",
     });
   }
 };
 
-
 // GET MY ORDERS
-const getOrders = async (
-  req,
-  res
-) => {
+const getOrders = async (req, res) => {
   try {
-    const result =
-      await pool.query(
-        `
+    const result = await pool.query(
+      `
         SELECT
           id,
           restaurant_id,
@@ -126,34 +99,26 @@ const getOrders = async (
         ORDER BY
           created_at DESC
         `,
-        [req.user.id]
-      );
+      [req.user.id],
+    );
 
     res.json({
-      orders:
-        result.rows
+      orders: result.rows,
     });
-
   } catch (error) {
     console.error(error);
 
     res.status(500).json({
-      message: "Server error"
+      message: "Server error",
     });
   }
 };
 
-
 // GET ONE ORDER
-const getOrderById =
-  async (
-    req,
-    res
-  ) => {
-    try {
-      const result =
-        await pool.query(
-          `
+const getOrderById = async (req, res) => {
+  try {
+    const result = await pool.query(
+      `
           SELECT
             id,
             restaurant_id,
@@ -169,46 +134,32 @@ const getOrderById =
             id = $1
             AND user_id = $2
           `,
-          [
-            req.params.id,
-            req.user.id
-          ]
-        );
+      [req.params.id, req.user.id],
+    );
 
-      if (
-        result.rows.length === 0
-      ) {
-        return res.status(404).json({
-          message:
-            "Order not found"
-        });
-      }
-
-      res.json({
-        order:
-          result.rows[0]
-      });
-
-    } catch (error) {
-      console.error(error);
-
-      res.status(500).json({
-        message: "Server error"
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        message: "Order not found",
       });
     }
-  };
 
+    res.json({
+      order: result.rows[0],
+    });
+  } catch (error) {
+    console.error(error);
+
+    res.status(500).json({
+      message: "Server error",
+    });
+  }
+};
 
 // CANCEL ORDER
-const cancelOrder =
-  async (
-    req,
-    res
-  ) => {
-    try {
-      const existing =
-        await pool.query(
-          `
+const cancelOrder = async (req, res) => {
+  try {
+    const existing = await pool.query(
+      `
           SELECT *
           FROM orders
 
@@ -216,37 +167,25 @@ const cancelOrder =
             id = $1
             AND user_id = $2
           `,
-          [
-            req.params.id,
-            req.user.id
-          ]
-        );
+      [req.params.id, req.user.id],
+    );
 
-      if (
-        existing.rows.length === 0
-      ) {
-        return res.status(404).json({
-          message:
-            "Order not found"
-        });
-      }
+    if (existing.rows.length === 0) {
+      return res.status(404).json({
+        message: "Order not found",
+      });
+    }
 
-      const order =
-        existing.rows[0];
+    const order = existing.rows[0];
 
-      if (
-        order.status !==
-        "PLACED"
-      ) {
-        return res.status(400).json({
-          message:
-            "Only PLACED orders can be cancelled"
-        });
-      }
+    if (order.status !== "PLACED") {
+      return res.status(400).json({
+        message: "Only PLACED orders can be cancelled",
+      });
+    }
 
-      const result =
-        await pool.query(
-          `
+    const result = await pool.query(
+      `
           UPDATE orders
 
           SET status =
@@ -258,49 +197,38 @@ const cancelOrder =
 
           RETURNING *
           `,
-          [
-            req.params.id,
-            req.user.id
-          ]
-        );
+      [req.params.id, req.user.id],
+    );
 
-      const updatedOrder =
-        result.rows[0];
+    const updatedOrder = result.rows[0];
 
-      publishOrderEvent({
-        type:
-          "order.cancelled",
+    publishOrderEvent({
+      type: "order.cancelled",
 
-        orderId:
-          updatedOrder.id,
+      orderId: updatedOrder.id,
 
-        userId:
-          updatedOrder.user_id,
+      userId: updatedOrder.user_id,
 
-        restaurantId:
-          updatedOrder.restaurant_id
-      });
+      restaurantId: updatedOrder.restaurant_id,
+    });
 
-      res.json({
-        message:
-          "Order cancelled",
+    res.json({
+      message: "Order cancelled",
 
-        order:
-          updatedOrder
-      });
+      order: updatedOrder,
+    });
+  } catch (error) {
+    console.error(error);
 
-    } catch (error) {
-      console.error(error);
-
-      res.status(500).json({
-        message: "Server error"
-      });
-    }
-  };
+    res.status(500).json({
+      message: "Server error",
+    });
+  }
+};
 
 module.exports = {
   createOrder,
   getOrders,
   getOrderById,
-  cancelOrder
+  cancelOrder,
 };
